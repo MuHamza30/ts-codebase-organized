@@ -1,0 +1,14 @@
+{
+  "name": "carousel-app",
+  "version": "1.0.0",
+  "description": "NestJS + Angular carousel application",
+  "scripts": {
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "start:backend": "cd backend && npm run start:dev",
+    "start:frontend": "cd frontend && npm start",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm test"
+  },
+  "private": true
+}
+
