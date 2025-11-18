@@ -1,0 +1,164 @@
+<div class="workbench-container">
+  <div class="workbench-header">
+    <div>
+      <h2>Order Workbench</h2>
+      <p>Exercise create → update → authorize flows directly in the UI.</p>
+    </div>
+    <div class="status-pill" *ngIf="order">
+      <span>Current Status:</span>
+      <strong>{{ order.status }}</strong>
+    </div>
+  </div>
+
+  <div class="workbench-content">
+    <div class="form-panel">
+      <h3>Inputs</h3>
+
+      <div class="form-group">
+        <label for="itemSelect">Item</label>
+        <select
+          id="itemSelect"
+          [(ngModel)]="form.itemId"
+          [disabled]="actionInProgress"
+        >
+          <option [ngValue]="null">Select an item</option>
+          <option *ngFor="let item of items" [ngValue]="item.id">
+            {{ item.name }} – ${{ item.price.toFixed(2) }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group two-column">
+        <div>
+          <label for="quantity">Quantity</label>
+          <input
+            id="quantity"
+            type="number"
+            min="1"
+            [(ngModel)]="form.quantity"
+            [disabled]="actionInProgress"
+          />
+        </div>
+        <div>
+          <label for="country">Country</label>
+          <input
+            id="country"
+            type="text"
+            maxlength="2"
+            [(ngModel)]="form.countryCode"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="shipName">Shipping Name</label>
+        <input
+          id="shipName"
+          type="text"
+          [(ngModel)]="form.shippingName"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="address1">Address Line 1</label>
+        <input
+          id="address1"
+          type="text"
+          [(ngModel)]="form.addressLine1"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="address2">Address Line 2</label>
+        <input
+          id="address2"
+          type="text"
+          [(ngModel)]="form.addressLine2"
+        />
+      </div>
+
+      <div class="form-group three-column">
+        <div>
+          <label for="city">City</label>
+          <input id="city" type="text" [(ngModel)]="form.city" />
+        </div>
+        <div>
+          <label for="state">State</label>
+          <input id="state" type="text" [(ngModel)]="form.state" />
+        </div>
+        <div>
+          <label for="postal">Postal</label>
+          <input id="postal" type="text" [(ngModel)]="form.postalCode" />
+        </div>
+      </div>
+
+      <div class="form-group two-column">
+        <div>
+          <label for="returnUrl">Return URL</label>
+          <input id="returnUrl" type="text" [(ngModel)]="form.returnUrl" />
+        </div>
+        <div>
+          <label for="cancelUrl">Cancel URL</label>
+          <input id="cancelUrl" type="text" [(ngModel)]="form.cancelUrl" />
+        </div>
+      </div>
+
+      <div class="button-grid">
+        <button (click)="createOrder()" [disabled]="actionInProgress">
+          Create Order
+        </button>
+        <button (click)="updateShipping()" [disabled]="!canMutateOrder">
+          Update Shipping
+        </button>
+        <button (click)="updateQuantity()" [disabled]="!canMutateOrder">
+          Update Quantity
+        </button>
+        <button (click)="markApproved()" [disabled]="!canMutateOrder">
+          Mark Approved
+        </button>
+        <button
+          class="accent"
+          (click)="authorizeOrder()"
+          [disabled]="!order || actionInProgress"
+        >
+          Authorize Payment
+        </button>
+      </div>
+
+      <div class="inline-error" *ngIf="itemsError">{{ itemsError }}</div>
+    </div>
+
+    <div class="status-panel">
+      <div class="message-card" *ngIf="actionMessage || actionError">
+        <p class="success" *ngIf="actionMessage">{{ actionMessage }}</p>
+        <p class="error" *ngIf="actionError">{{ actionError }}</p>
+      </div>
+
+      <div class="status-card" *ngIf="order; else placeholder">
+        <div class="status-meta">
+          <span><strong>Order:</strong> {{ order?.id }}</span>
+          <span>
+            <strong>Updated:</strong> {{ order?.update_time | date: 'short' }}
+          </span>
+        </div>
+        <pre>{{ order | json }}</pre>
+      </div>
+      <ng-template #placeholder>
+        <div class="placeholder-card">
+          Create an order to view live payload & status updates.
+        </div>
+      </ng-template>
+
+      <div class="log-card">
+        <h4>Activity</h4>
+        <ul *ngIf="logs.length; else emptyLogs">
+          <li *ngFor="let log of logs">{{ log }}</li>
+        </ul>
+        <ng-template #emptyLogs>
+          <p class="muted">No actions yet.</p>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>
+

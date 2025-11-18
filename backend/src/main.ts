@@ -7,8 +7,9 @@ async function bootstrap() {
   // Enable CORS for Angular frontend
   app.enableCors({
     origin: 'http://localhost:4200',
-    methods: 'GET,POST,PUT,DELETE',
+    methods: 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     allowedHeaders: 'Content-Type, Authorization',
+    credentials: true,
   });
   
   await app.listen(3000);

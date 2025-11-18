@@ -4,11 +4,14 @@ import { ItemDetailsComponent } from './item-details.component';
 import { ItemService } from '../services/item.service';
 import { of, throwError } from 'rxjs';
 import { Item } from '../models/item.model';
+import { OrderService } from '../services/order.service';
+import { Order } from '../models/order.model';
 
 describe('ItemDetailsComponent', () => {
   let component: ItemDetailsComponent;
   let fixture: ComponentFixture<ItemDetailsComponent>;
   let itemService: ItemService;
+  let orderService: jasmine.SpyObj<OrderService>;
 
   const mockItem: Item = {
     id: 1,
@@ -19,11 +22,32 @@ describe('ItemDetailsComponent', () => {
     category: 'Test',
   };
 
+  const baseOrder: Order = {
+    id: 'ORDER-123',
+    status: 'CREATED',
+    purchase_units: [],
+    application_context: {
+      return_url: 'https://example.com/return',
+      cancel_url: 'https://example.com/cancel',
+    },
+    create_time: new Date().toISOString(),
+    update_time: new Date().toISOString(),
+  };
+
   beforeEach(async () => {
+    orderService = jasmine.createSpyObj<OrderService>('OrderService', [
+      'createOrderForItem',
+      'updateOrder',
+      'authorizeOrder',
+    ]);
+
     await TestBed.configureTestingModule({
       declarations: [ItemDetailsComponent],
       imports: [HttpClientTestingModule],
-      providers: [ItemService],
+      providers: [
+        ItemService,
+        { provide: OrderService, useValue: orderService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ItemDetailsComponent);
@@ -79,13 +103,44 @@ describe('ItemDetailsComponent', () => {
     expect(component.error).toBeNull();
   });
 
-  it('should call buyNow and show alert', () => {
+  it('should process order flow on buyNow', () => {
+    const updatedOrder: Order = { ...baseOrder };
+    const authorizedOrder: Order = {
+      ...baseOrder,
+      status: 'AUTHORIZED',
+      authorization_id: 'AUTH-1',
+    };
+
     component.item = mockItem;
-    spyOn(window, 'alert');
+    orderService.createOrderForItem.and.returnValue(of(baseOrder));
+    orderService.updateOrder.and.returnValue(of(updatedOrder));
+    orderService.authorizeOrder.and.returnValue(of(authorizedOrder));
 
     component.buyNow();
 
-    expect(window.alert).toHaveBeenCalled();
+    expect(orderService.createOrderForItem).toHaveBeenCalledWith(
+      mockItem,
+      jasmine.any(Object),
+    );
+    expect(orderService.updateOrder).toHaveBeenCalledWith(
+      baseOrder.id,
+      jasmine.objectContaining({ shipping: jasmine.any(Object) }),
+    );
+    expect(orderService.authorizeOrder).toHaveBeenCalledWith(baseOrder.id);
+    expect(component.orderStatus).toContain('authorized');
+    expect(component.orderProcessing).toBeFalse();
+  });
+
+  it('should handle errors during order flow', () => {
+    component.item = mockItem;
+    orderService.createOrderForItem.and.returnValue(
+      throwError(() => new Error('Order failure')),
+    );
+
+    component.buyNow();
+
+    expect(component.orderError).toBeTruthy();
+    expect(component.orderProcessing).toBeFalse();
   });
 });
 

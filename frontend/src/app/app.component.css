@@ -1,31 +1,44 @@
 .app-container {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
   width: 100%;
+  background-color: #f4f6fb;
 }
 
 .carousel-section {
-  height: 30vh;
+  flex: 0 0 auto;
   min-height: 300px;
   background-color: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .details-section {
-  height: 70vh;
-  min-height: 500px;
+  flex: 0 0 auto;
   background-color: #fafafa;
-  overflow-y: auto;
+  padding-bottom: 20px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.workbench-section {
+  flex: 1;
+  background: linear-gradient(180deg, #f4f6fb 0%, #edf2fb 100%);
+  padding: 40px 60px;
+}
+
+@media (max-width: 1024px) {
+  .workbench-section {
+    padding: 24px;
+  }
 }
 
 @media (max-width: 768px) {
   .carousel-section {
     min-height: 250px;
   }
-  
-  .details-section {
-    min-height: 400px;
+
+  .workbench-section {
+    padding: 16px;
   }
 }
 
