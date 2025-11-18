@@ -1,0 +1,50 @@
+<div class="checkout-container">
+  <div *ngIf="status === 'processing'" class="checkout-card processing">
+    <div class="spinner"></div>
+    <h2>Processing Payment...</h2>
+    <p>Please wait while we process your payment.</p>
+  </div>
+
+  <div *ngIf="status === 'success' && orderDetails" class="checkout-card success">
+    <div class="success-icon">✓</div>
+    <h2>Payment Successful!</h2>
+    <p>Thank you for your purchase.</p>
+    
+    <div class="order-details" *ngIf="orderDetails">
+      <h3>Order Details</h3>
+      <div class="detail-row">
+        <span class="label">Order ID:</span>
+        <span class="value">{{ orderDetails.id }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="label">Status:</span>
+        <span class="value">{{ orderDetails.status }}</span>
+      </div>
+      <div class="detail-row" *ngIf="orderDetails.purchase_units?.[0]?.amount">
+        <span class="label">Amount:</span>
+        <span class="value">
+          {{ orderDetails.purchase_units[0].amount.currency_code }}
+          {{ orderDetails.purchase_units[0].amount.value }}
+        </span>
+      </div>
+    </div>
+
+    <button class="back-button" (click)="getOrderDetails()">
+      Refresh Order Details
+    </button>
+    <button class="back-button" (click)="goHome()">
+      Return to Store
+    </button>
+  </div>
+
+  <div *ngIf="status === 'cancel'" class="checkout-card cancel">
+    <div class="cancel-icon">✕</div>
+    <h2>Payment Cancelled</h2>
+    <p *ngIf="error">{{ error }}</p>
+    <p *ngIf="!error">Your payment was cancelled. No charges were made.</p>
+    <button class="back-button" (click)="goHome()">
+      Return to Store
+    </button>
+  </div>
+</div>
+

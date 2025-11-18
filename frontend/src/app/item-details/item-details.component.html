@@ -26,9 +26,11 @@
         <span class="price-label">Price</span>
         <span class="item-price">${{ item.price.toFixed(2) }}</span>
       </div>
-      <button class="buy-now-button" (click)="buyNow()">
-        Buy Now
+      <button class="buy-now-button" (click)="buyNow()" [disabled]="processing">
+        <span *ngIf="!processing">Buy Now</span>
+        <span *ngIf="processing">Processing...</span>
       </button>
+      <div *ngIf="error" class="error-message">{{ error }}</div>
     </div>
   </div>
 </div>
