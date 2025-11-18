@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { Item } from '../models/item.model';
 import { ItemService } from '../services/item.service';
+import { PayPalService } from '../services/paypal.service';
 
 @Component({
   selector: 'app-item-details',
@@ -18,8 +19,12 @@ export class ItemDetailsComponent implements OnInit, OnChanges {
   item: Item | null = null;
   loading = false;
   error: string | null = null;
+  processing = false;
 
-  constructor(private itemService: ItemService) {}
+  constructor(
+    private itemService: ItemService,
+    private paypalService: PayPalService
+  ) {}
 
   ngOnInit(): void {
     if (this.itemId) {
@@ -55,9 +60,47 @@ export class ItemDetailsComponent implements OnInit, OnChanges {
   }
 
   buyNow(): void {
-    if (this.item) {
-      alert(`Thank you for your interest in ${this.item.name}!\nPrice: $${this.item.price.toFixed(2)}\n\nThis is a demo application.`);
+    if (!this.item || this.processing) {
+      return;
     }
+
+    this.processing = true;
+    this.error = null;
+
+    // Step 1: Create Order
+    this.paypalService
+      .createOrder({
+        itemId: this.item.id,
+        itemName: this.item.name,
+        price: this.item.price,
+        currency: 'USD',
+      })
+      .subscribe({
+        next: (order) => {
+          // Find the approval URL from the links array
+          const approvalLink = order.links.find(
+            (link) => link.rel === 'approve'
+          );
+
+          if (approvalLink) {
+            // Store order ID for later use (capture)
+            sessionStorage.setItem('paypal_order_id', order.id);
+            
+            // Redirect to PayPal approval URL
+            window.location.href = approvalLink.href;
+          } else {
+            this.error = 'Failed to get PayPal approval URL';
+            this.processing = false;
+          }
+        },
+        error: (error) => {
+          this.error =
+            error.error?.message ||
+            'Failed to create PayPal order. Please try again.';
+          this.processing = false;
+          console.error('Error creating PayPal order:', error);
+        },
+      });
   }
 }
 

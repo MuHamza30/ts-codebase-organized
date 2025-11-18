@@ -1,4 +1,5 @@
-<div class="app-container">
+<router-outlet></router-outlet>
+<div class="app-container" *ngIf="!isCheckoutPage()">
   <div class="carousel-section">
     <app-carousel (itemSelected)="onItemSelected($event)"></app-carousel>
   </div>
