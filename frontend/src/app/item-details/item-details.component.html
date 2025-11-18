@@ -26,9 +26,43 @@
         <span class="price-label">Price</span>
         <span class="item-price">${{ item.price.toFixed(2) }}</span>
       </div>
-      <button class="buy-now-button" (click)="buyNow()">
-        Buy Now
+      <button
+        class="buy-now-button"
+        (click)="buyNow()"
+        [disabled]="isCreatingOrder || isAuthorizingOrder"
+      >
+        {{ isCreatingOrder ? 'Creating Order...' : isAuthorizingOrder ? 'Authorizing...' : 'Buy Now' }}
       </button>
+      <div *ngIf="orderMessage || orderError || order" class="order-status-card">
+        <p *ngIf="orderMessage" class="order-message">{{ orderMessage }}</p>
+        <p *ngIf="orderError" class="order-error">{{ orderError }}</p>
+        <div *ngIf="order" class="order-summary">
+          <div class="order-summary-row">
+            <span>Order ID</span>
+            <strong>{{ order.id }}</strong>
+          </div>
+          <div class="order-summary-row">
+            <span>Status</span>
+            <strong>{{ order.status }}</strong>
+          </div>
+          <div class="order-summary-row">
+            <span>Reference</span>
+            <strong>{{ order.purchase_units?.[0]?.reference_id }}</strong>
+          </div>
+          <div class="order-summary-row">
+            <span>Amount</span>
+            <strong>{{ order.purchase_units?.[0]?.amount?.currency_code }} {{ order.purchase_units?.[0]?.amount?.value }}</strong>
+          </div>
+          <div class="order-summary-row" *ngIf="order.authorization_id">
+            <span>Authorization ID</span>
+            <strong>{{ order.authorization_id }}</strong>
+          </div>
+          <div class="order-summary-row" *ngIf="order.authorization_time">
+            <span>Authorized At</span>
+            <strong>{{ order.authorization_time | date: 'short' }}</strong>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

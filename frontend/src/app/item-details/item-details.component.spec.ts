@@ -2,13 +2,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ItemDetailsComponent } from './item-details.component';
 import { ItemService } from '../services/item.service';
+import { OrderService } from '../services/order.service';
 import { of, throwError } from 'rxjs';
 import { Item } from '../models/item.model';
+import { Order } from '../models/order.model';
 
 describe('ItemDetailsComponent', () => {
   let component: ItemDetailsComponent;
   let fixture: ComponentFixture<ItemDetailsComponent>;
   let itemService: ItemService;
+  let orderService: jasmine.SpyObj<OrderService>;
 
   const mockItem: Item = {
     id: 1,
@@ -20,10 +23,18 @@ describe('ItemDetailsComponent', () => {
   };
 
   beforeEach(async () => {
+    orderService = jasmine.createSpyObj('OrderService', [
+      'createOrder',
+      'authorizeOrder',
+    ]);
+
     await TestBed.configureTestingModule({
       declarations: [ItemDetailsComponent],
       imports: [HttpClientTestingModule],
-      providers: [ItemService],
+      providers: [
+        ItemService,
+        { provide: OrderService, useValue: orderService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ItemDetailsComponent);
@@ -79,13 +90,60 @@ describe('ItemDetailsComponent', () => {
     expect(component.error).toBeNull();
   });
 
-  it('should call buyNow and show alert', () => {
+  it('should create and authorize order on buyNow', () => {
+    const mockOrder = buildMockOrder('CREATED');
+    const authorizedOrder = { ...mockOrder, status: 'AUTHORIZED' as const };
+
     component.item = mockItem;
-    spyOn(window, 'alert');
+
+    orderService.createOrder.and.returnValue(of(mockOrder));
+    orderService.authorizeOrder.and.returnValue(of(authorizedOrder));
 
     component.buyNow();
 
-    expect(window.alert).toHaveBeenCalled();
+    expect(orderService.createOrder).toHaveBeenCalled();
+    expect(orderService.authorizeOrder).toHaveBeenCalledWith(mockOrder.id);
+    expect(component.order).toEqual(authorizedOrder);
+    expect(component.orderMessage).toContain('authorized');
+  });
+
+  it('should handle order creation error', () => {
+    component.item = mockItem;
+    orderService.createOrder.and.returnValue(
+      throwError(() => new Error('Error')),
+    );
+
+    component.buyNow();
+
+    expect(component.orderError).toBeTruthy();
+    expect(component.isCreatingOrder).toBeFalse();
   });
 });
+
+function buildMockOrder(status: Order['status']): Order {
+  return {
+    id: 'ORDER-123',
+    status,
+    intent: 'AUTHORIZE',
+    purchase_units: [
+      {
+        reference_id: 'PU-1',
+        amount: { currency_code: 'USD', value: '10.00' },
+        items: [
+          {
+            name: 'Test Item',
+            quantity: '1',
+            unit_amount: { currency_code: 'USD', value: '10.00' },
+          },
+        ],
+      },
+    ],
+    application_context: {
+      return_url: 'http://localhost:4200/return',
+      cancel_url: 'http://localhost:4200/cancel',
+    },
+    create_time: new Date().toISOString(),
+    update_time: new Date().toISOString(),
+  };
+}
 
